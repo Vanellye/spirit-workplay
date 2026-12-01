@@ -138,9 +138,9 @@ token counts. Full wire shapes and rules:
 
 Status: 0.1.0 is live on npm (published 2026-12-01). 0.2.0 adds the
 `spirit-provider/v1` interface (define/validate/register providers) and
-is staged on npm awaiting approval. 0.3.0 adds live provider calls
-(`createLiveRuntime`, keys at runtime only) and is the release in
-preparation on branch `spirit-workplay-rnd`. Publish from the repo
+is live on npm (verified 2026-12-01). 0.3.0 adds live provider calls
+(`createLiveRuntime`, keys at runtime only) and is staged on npm
+awaiting approval. Publish from the repo
 root:
 
 ```
