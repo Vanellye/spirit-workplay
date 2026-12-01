@@ -1,0 +1,53 @@
+# Release Readiness Checklist — Spirit Workplay R&D (M7)
+
+Branch: `spirit-workplay-rnd` → `main`. **Do not merge without explicit
+approval from Tucker.** No deploy, no publish from this repo.
+
+## Milestones
+
+- [x] M1 Source — home repo `Vanellye/spirit-workplay` created (main
+  `75acc16`: README + Innovation Core `index.html`).
+- [x] M2 Provider registry — commit
+  `233c907c854b2338957fa31b3ef51b8b38a50d2b`. OpenAI (ChatGPT, Responses API)
+  + Meta (Muse, Model API) behind `spirit-provider/v1`; switching
+  user-controlled; credentials server-side only.
+- [x] M3 Independent Spirit settings — commit
+  `157776d115124425f3c9409dfa0b6657599c9e82`. Schema + `standalone.spirit.settings`
+  (Meta / muse-spark-1.3) + `ashshow.spirit.settings` (OpenAI /
+  chatgpt-default). Isolation verified.
+- [x] M4 Agent runtime — commit
+  `da55a50c606d3c93d857500c3b42b0175a1de6f6`. Spec + simulation
+  implementation: model selection, streaming, cancellation, error handling,
+  usage tracking. No live calls.
+- [x] M5 Runflow integration — commit
+  `d028f8f19bbda9ebf1469c416cea7532817c1761`. Six stages wired to the
+  task-envelope contract; checkpoints, approval receipts, hash-chained
+  audit log.
+- [x] M6 Integration verification — commit
+  `d0e60f4e93dcb816e8f15cd9eddaaf1385fa48be`. `node verification/verify.js`
+  **32/32 PASS** locally and re-run **32/32 PASS** against the pushed
+  branch content. Report: `verification/REPORT.md`.
+- [x] M7 Release readiness — this checklist + draft PR. Not merged.
+
+## Before any merge
+
+- [ ] Tucker reviews the draft PR diff on the compare page.
+- [ ] Tucker approves the merge in chat (explicit).
+- [ ] Confirm main still contains only README + index.html before merging
+  (no other main movement).
+
+## Still blocked / needs Tucker
+
+- Floot build quota exhausted until **Dec 1, 2026, 11:00 AM Central** —
+  no Floot work until then.
+- ChatGPT tool registration (OpenAPI import, auth, settings) needs
+  Tucker's approval and his ChatGPT-side access. Never attempted in a round.
+- OpenAI concrete model is unbound: the registry routes by the alias
+  `chatgpt-default` until a model is named with evidence.
+- No live provider credentials exist anywhere; nothing here calls a live API.
+
+## Rollback
+
+- Merging is the only irreversible step in this sequence, and it is gated
+  above. If the PR is not wanted, close it; the branch and its commits
+  remain available.
