@@ -1,0 +1,17 @@
+{
+  "append_only": true,
+  "entries": [
+    {
+      "action": "genesis",
+      "actor": "vivo",
+      "hash": "974958ad08cfb28dddd575e19d22e27ba85f9609cc72a533f3417be843f07122",
+      "id": "AUDIT-0000",
+      "note": "Spirit Workplay R&D audit log opened on branch spirit-workplay-rnd. Append-only; each entry links to the previous by SHA-256.",
+      "prev_hash": "GENESIS",
+      "task": null,
+      "timestamp": "2026-11-30T19:45:00-06:00"
+    }
+  ],
+  "log": "spirit-audit-log",
+  "version": "1.0.0"
+}
