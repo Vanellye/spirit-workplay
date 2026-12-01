@@ -53,7 +53,7 @@ in the registry with evidence.
 
 ## npm package (Floot native plugin)
 
-This repo is also the `@vanellye/spirit-workplay` npm package (0.1.0),
+This repo is also the `@vanellye/spirit-workplay` npm package (0.2.0),
 prepared for the Floot native-plugin route. Floot has no one-click
 repository import — its docs say an existing codebase is rebuilt in Floot
 page by page — and its mobile apps are the web app wrapped for iOS and
@@ -125,9 +125,10 @@ through `createRuntime(app, registry)`. `provider/example-provider.js`
 is the smallest valid implementation to copy. Full contract:
 `provider/PROVIDER_INTERFACE.md`.
 
-Status: prep only. The package has not been published to npm and no npm
-account or scope was created. Publishing needs the `@vanellye` scope to
-exist on npm and the publish command from the repo root:
+Status: 0.1.0 is live on npm (published 2026-12-01). 0.2.0 adds the
+`spirit-provider/v1` interface (define/validate/register providers) and
+is the release in preparation on branch `spirit-workplay-rnd`. Publish
+from the repo root:
 
 ```
 npm publish --access public

@@ -23,7 +23,7 @@ const ashshowSettings = require('../settings/ashshow.spirit.settings.json');
 const taskEnvelopeSchema = require('../runflow/task-envelope.schema.json');
 const { SpiritRuntime, simulatedReply, usageFor } = require('../runtime/simulated-runtime.js');
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const LAW = providerRegistry.law;
 
 function listProviders() {

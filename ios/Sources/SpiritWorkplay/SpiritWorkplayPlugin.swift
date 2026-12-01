@@ -97,7 +97,7 @@ public class SpiritWorkplayPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve([
                 "interface": registry.interfaceName,
                 "law": registry.law,
-                "version": "0.1.0",
+                "version": "0.2.0",
                 "simulation": "simulation-first",
             ])
         } catch {

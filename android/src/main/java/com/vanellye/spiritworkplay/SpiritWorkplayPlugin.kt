@@ -106,7 +106,7 @@ class SpiritWorkplayPlugin : Plugin() {
             val result = JSObject()
             result.put("interface", registry.getString("interface"))
             result.put("law", registry.getString("law"))
-            result.put("version", "0.1.0")
+            result.put("version", "0.2.0")
             result.put("simulation", "simulation-first")
             call.resolve(result)
         } catch (e: Exception) {
