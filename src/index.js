@@ -10,11 +10,13 @@
 const providerRegistry = require('../provider/provider-registry.json');
 const { builtinRegistry, builtinProviders } = require('../provider/builtins');
 const exampleProvider = require('../provider/example-provider');
+const { defineLiveProvider } = require('../provider/live');
 const {
   INTERFACE_ID,
   validateProvider,
   defineProvider,
   registerProvider,
+  replaceProvider,
   providerSummary,
 } = require('../provider/interface');
 const spiritSettingsSchema = require('../settings/spirit-settings.schema.json');
@@ -23,7 +25,7 @@ const ashshowSettings = require('../settings/ashshow.spirit.settings.json');
 const taskEnvelopeSchema = require('../runflow/task-envelope.schema.json');
 const { SpiritRuntime, simulatedReply, usageFor } = require('../runtime/simulated-runtime.js');
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const LAW = providerRegistry.law;
 
 function listProviders() {
@@ -61,6 +63,17 @@ function createRuntime(app, registry) {
   return new SpiritRuntime(loadSettings(app), registry);
 }
 
+// Live runtime: the named built-in provider is swapped for its live
+// implementation, which calls the provider over the wire. The key is
+// passed at runtime only — never in a file — and live calls bill per
+// token on the provider account. OpenAI also needs `model`: the concrete
+// model bound to the account (the alias is not a wire model).
+function createLiveRuntime(app, { provider, apiKey, model, fetchImpl } = {}) {
+  const base = getProvider(provider);
+  const live = defineLiveProvider(base, { apiKey, model, fetchImpl });
+  return new SpiritRuntime(loadSettings(app), replaceProvider(builtinRegistry, live));
+}
+
 module.exports = {
   version: VERSION,
   law: LAW,
@@ -72,6 +85,8 @@ module.exports = {
   defineProvider,
   validateProvider,
   registerProvider,
+  replaceProvider,
+  defineLiveProvider,
   providerSummary,
   spiritSettingsSchema,
   standaloneSettings,
@@ -84,4 +99,5 @@ module.exports = {
   getProvider,
   loadSettings,
   createRuntime,
+  createLiveRuntime,
 };

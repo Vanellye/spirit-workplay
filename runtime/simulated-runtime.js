@@ -57,14 +57,18 @@ class SpiritRuntime {
         }
         throw e;
       }
-      this.usage.input_tokens += usageFor(input);
-      this.usage.output_tokens += usageFor(result.text);
+      // A live provider reports its own token counts; prefer them over
+      // the simulated estimate. Simulated providers return no usage.
+      const used = result.usage || { input_tokens: usageFor(input), output_tokens: usageFor(result.text) };
+      this.usage.input_tokens += used.input_tokens;
+      this.usage.output_tokens += used.output_tokens;
       this.usage.turns += 1;
       return { status: 'done', provider, model: resolved, text: result.text, usage: { ...this.usage } };
     }
 
     // Providers with complete() only: reply, then chunk locally.
-    const { text: reply } = await def.complete({ input, model: resolved, settings: this.settings });
+    const completed = await def.complete({ input, model: resolved, settings: this.settings });
+    const reply = completed.text;
     const chunks = chunkText(reply);
     let emitted = '';
     for (const chunk of chunks) {
@@ -80,8 +84,9 @@ class SpiritRuntime {
       emitted += chunk;
       yield chunk;
     }
-    this.usage.input_tokens += usageFor(input);
-    this.usage.output_tokens += usageFor(reply);
+    const used = completed.usage || { input_tokens: usageFor(input), output_tokens: usageFor(reply) };
+    this.usage.input_tokens += used.input_tokens;
+    this.usage.output_tokens += used.output_tokens;
     this.usage.turns += 1;
     return { status: 'done', provider, model: resolved, text: reply, usage: { ...this.usage } };
   }

@@ -196,6 +196,81 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   check('interface: registered provider turn completes', exDone.value && exDone.value.status === 'done' && exChunks.length > 0 && exDone.value.text.includes('Echo: hello example'), exDone.value && exDone.value.text);
   check('interface: registered provider usage tracked', exUsage.turns === 1 && exUsage.input_tokens > 0 && exUsage.output_tokens > 0, JSON.stringify(exUsage));
 
+  // ---- 9. Live calls (stubbed fetch: offline, no keys, no spend) ----
+  const live = require(path.join(ROOT, 'provider/live-transport.js'));
+  const { defineLiveProvider } = require(path.join(ROOT, 'provider/live.js'));
+  const FAKE_OPENAI_KEY = 'test-key-openai';
+  const FAKE_META_KEY = 'test-key-meta';
+  const openaiDone = JSON.stringify({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'live hello' }] }], usage: { input_tokens: 5, output_tokens: 3 } });
+  const openaiSSE = 'data: {"type":"response.output_text.delta","delta":"live "}\n\ndata: {"type":"response.output_text.delta","delta":"hello"}\n\ndata: {"type":"response.completed","response":{"usage":{"input_tokens":5,"output_tokens":3}}}\n\n';
+  const metaDone = JSON.stringify({ choices: [{ message: { content: 'meta live hello' }, finish_reason: 'stop' }], usage: { prompt_tokens: 6, completion_tokens: 4, total_tokens: 10 } });
+  const metaSSE = 'data: {"choices":[{"delta":{"content":"meta "}}]}\n\ndata: {"choices":[{"delta":{"content":"live"}}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":6,"completion_tokens":4}}\n\ndata: [DONE]\n\n';
+  function stubFetch(handler) {
+    const seen = [];
+    const fn = async (url, opts) => { seen.push({ url, opts }); return handler(url, opts); };
+    fn.seen = seen;
+    return fn;
+  }
+  async function collect(gen) {
+    let out = '';
+    let step;
+    while (!(step = await gen.next()).done) out += step.value;
+    return { out, ret: step.value };
+  }
+
+  const oaFetch = stubFetch(() => new Response(openaiDone, { status: 200, headers: { 'content-type': 'application/json' } }));
+  const oa = await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', input: 'hi', fetchImpl: oaFetch });
+  const oaReq = JSON.parse(oaFetch.seen[0].opts.body);
+  check('live: openai complete returns text + provider usage', oa.text === 'live hello' && oa.usage.input_tokens === 5 && oa.usage.output_tokens === 3, JSON.stringify(oa));
+  check('live: openai request shape (url, bearer, body)', oaFetch.seen[0].url === 'https://api.openai.com/v1/responses' && oaFetch.seen[0].opts.headers.authorization === `Bearer ${FAKE_OPENAI_KEY}` && oaReq.model === 'gpt-test' && oaReq.input === 'hi', oaFetch.seen[0].url);
+  const oaStreamFetch = stubFetch(() => new Response(openaiSSE, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+  const oaStreamed = await collect(live.streamOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', input: 'hi', fetchImpl: oaStreamFetch }));
+  check('live: openai stream yields deltas + final text/usage', oaStreamed.out === 'live hello' && oaStreamed.ret.text === 'live hello' && oaStreamed.ret.usage.output_tokens === 3, oaStreamed.out);
+
+  const metaFetch = stubFetch(() => new Response(metaDone, { status: 200, headers: { 'content-type': 'application/json' } }));
+  const mt = await live.callMetaChat({ baseUrl: 'https://api.meta.ai/v1', apiKey: FAKE_META_KEY, model: 'muse-spark-1.3', input: 'hi', instructions: 'You are Test Spirit.', fetchImpl: metaFetch });
+  const mtReq = JSON.parse(metaFetch.seen[0].opts.body);
+  check('live: meta complete returns text + mapped usage', mt.text === 'meta live hello' && mt.usage.input_tokens === 6 && mt.usage.output_tokens === 4, JSON.stringify(mt));
+  check('live: meta request shape (chat completions, developer msg)', metaFetch.seen[0].url === 'https://api.meta.ai/v1/chat/completions' && mtReq.messages[0].role === 'developer' && mtReq.messages[1].role === 'user' && mtReq.messages[1].content === 'hi', metaFetch.seen[0].url);
+  const metaStreamFetch = stubFetch(() => new Response(metaSSE, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+  const mtStreamed = await collect(live.streamMetaChat({ baseUrl: 'https://api.meta.ai/v1', apiKey: FAKE_META_KEY, model: 'muse-spark-1.3', input: 'hi', fetchImpl: metaStreamFetch }));
+  check('live: meta stream yields deltas to [DONE]', mtStreamed.out === 'meta live' && mtStreamed.ret.text === 'meta live', mtStreamed.out);
+
+  const authFetch = stubFetch(() => new Response('unauthorized', { status: 401 }));
+  let authCode = null;
+  try { await live.callMetaChat({ baseUrl: 'https://api.meta.ai/v1', apiKey: 'bad-key', model: 'muse-spark-1.3', input: 'hi', fetchImpl: authFetch }); } catch (e) { authCode = e.code; }
+  check('live: 401 maps to provider_auth', authCode === 'provider_auth', authCode);
+  const badFetch = stubFetch(() => new Response('bad model', { status: 400 }));
+  let badCode = null; let badStatus = null;
+  try { await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'nope', input: 'hi', fetchImpl: badFetch }); } catch (e) { badCode = e.code; badStatus = e.status; }
+  check('live: 400 maps to provider_error with status', badCode === 'provider_error' && badStatus === 400, `${badCode}/${badStatus}`);
+
+  let noKey = null;
+  try { defineLiveProvider(metaDef, { apiKey: '' }); } catch (e) { noKey = e.code; }
+  check('live: missing key throws missing_credential', noKey === 'missing_credential', noKey);
+  let noModel = null;
+  try { defineLiveProvider(openaiDef, { apiKey: FAKE_OPENAI_KEY }); } catch (e) { noModel = e.code; }
+  check('live: openai without concrete model throws missing_model', noModel === 'missing_model', noModel);
+  let notSup = null;
+  try { defineLiveProvider(example, { apiKey: 'x' }); } catch (e) { notSup = e.code; }
+  check('live: example provider reports live_not_supported', notSup === 'live_not_supported', notSup);
+
+  // Live runtime end-to-end (meta, stubbed fetch): provider-reported usage.
+  const liveMetaFetch = stubFetch(() => new Response(metaSSE, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+  const rtLive = spirit.createLiveRuntime('standalone', { provider: 'meta', apiKey: FAKE_META_KEY, fetchImpl: liveMetaFetch });
+  const liveChunks = [];
+  const liveGen = rtLive.runTurn({ provider: 'meta', model: 'muse-spark-1.3', input: 'hi', signal: null });
+  let liveDone;
+  while (!(liveDone = await liveGen.next()).done) liveChunks.push(liveDone.value);
+  const liveUsage = rtLive.getUsage();
+  check('live: runtime turn over the wire completes', liveDone.value && liveDone.value.status === 'done' && liveDone.value.text === 'meta live' && liveChunks.join('') === 'meta live', liveDone.value && liveDone.value.text);
+  check('live: runtime uses provider-reported usage, not the estimate', liveUsage.turns === 1 && liveUsage.input_tokens === 6 && liveUsage.output_tokens === 4, JSON.stringify(liveUsage));
+  const rtLiveOA = spirit.createLiveRuntime('standalone', { provider: 'openai', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', fetchImpl: stubFetch(() => new Response(openaiDone, { status: 200 })) });
+  check('live: openai alias resolves to the concrete wire model', rtLiveOA.selectModel('openai', 'chatgpt-default') === 'gpt-test');
+  let liveUnknown = null;
+  try { rtLiveOA.selectModel('openai', 'something-else'); } catch (e) { liveUnknown = e.code; }
+  check('live: openai rejects other models', liveUnknown === 'unknown_model', liveUnknown);
+
   console.log(`\n${passes} passed, ${failures} failed`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });

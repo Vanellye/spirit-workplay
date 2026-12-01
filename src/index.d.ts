@@ -133,10 +133,22 @@ export declare const builtinRegistry: ProviderRegistry;
 export declare const builtinProviders: ProviderDefinition[];
 export declare const exampleProvider: ProviderDefinition;
 
+export interface LiveOptions {
+  apiKey: string;
+  /** OpenAI only: the concrete model bound to the account (the alias is not a wire model). */
+  model?: string;
+  /** Optional fetch implementation; defaults to the global fetch. */
+  fetchImpl?: typeof fetch;
+}
+
 export declare function defineProvider(def: ProviderDefinition): ProviderDefinition;
 export declare function validateProvider(def: any): ProviderValidation;
 export declare function registerProvider(registry: ProviderRegistry, def: ProviderDefinition): ProviderRegistry;
+export declare function replaceProvider(registry: ProviderRegistry, def: ProviderDefinition): ProviderRegistry;
 export declare function providerSummary(def: ProviderDefinition): ProviderSummary;
+
+export declare function defineLiveProvider(def: ProviderDefinition, options: LiveOptions): ProviderDefinition;
+export declare function createLiveRuntime(app: 'standalone' | 'ashshow', options: LiveOptions & { provider: string }): SpiritRuntime;
 export declare const spiritSettingsSchema: any;
 export declare const standaloneSettings: SpiritSettings;
 export declare const ashshowSettings: SpiritSettings;

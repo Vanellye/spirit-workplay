@@ -74,6 +74,51 @@ registered by default.
 - **Alias routing.** When no concrete model can be asserted with evidence,
   route by alias and say so in `modelNote`. Never invent a model name.
 
+## Live calls
+
+The package ships simulation-first: the built-ins answer locally and
+never touch the network. A live definition swaps in when a key is
+supplied at runtime:
+
+```js
+const spirit = require('@vanellye/spirit-workplay');
+
+// Meta: the model id goes straight to the wire.
+const runtime = spirit.createLiveRuntime('standalone', {
+  provider: 'meta',
+  apiKey: process.env.MODEL_API_KEY, // Meta Model API key, server-side only
+});
+
+// OpenAI: name the concrete model bound to your account.
+const runtime2 = spirit.createLiveRuntime('ashshow', {
+  provider: 'openai',
+  apiKey: process.env.OPENAI_API_KEY,
+  model: 'gpt-...', // your account's model — the alias is not a wire model
+});
+
+for await (const chunk of runtime.runTurn({ provider: 'meta', model: 'muse-spark-1.3', input: 'hello' })) {
+  process.stdout.write(chunk);
+}
+```
+
+Wire shapes (`provider/live-transport.js`, verified against the
+providers' own docs 2026-12-01): OpenAI Responses API —
+`POST https://api.openai.com/v1/responses`, `{ model, input, stream? }`,
+SSE `response.output_text.delta`; Meta Model API — OpenAI-compatible
+Chat Completions, `POST https://api.meta.ai/v1/chat/completions`,
+`{ model, messages, stream? }`, SSE `choices[0].delta.content` to
+`[DONE]`. The Spirit settings travel as standing instructions (a
+developer message for Meta, `instructions` for OpenAI). The runtime
+prefers the provider's own token counts when they arrive, so spend is
+visible in `getUsage()`.
+
+Rules: keys are passed at runtime only — never in a file, never stored,
+never logged. Live calls bill per token on the provider account.
+`defineLiveProvider()` without a key throws `missing_credential`;
+OpenAI without a concrete model throws `missing_model`; a provider
+with no transport throws `live_not_supported`. A 401/403 from the
+provider surfaces as `provider_auth`.
+
 ## What this does not cover
 
 - The Capacitor bridge (`src/definitions.ts`, `ios/`, `android/`,

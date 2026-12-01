@@ -67,7 +67,7 @@ export class SpiritWorkplayWeb implements SpiritWorkplayPlugin {
     return {
       interface: (registry as any).interface,
       law: (registry as any).law,
-      version: '0.2.0',
+      version: '0.3.0',
       simulation: 'simulation-first',
     };
   }

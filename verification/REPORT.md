@@ -19,6 +19,22 @@ Section 8 of `verify.js` adds 14 checks; the suite is now **46 passed,
 clean, and `npm pack --dry-run` lists 38 files. Version stays 0.1.0
 (already published); this lands on the branch for the next release.
 
+## Addendum — live calls (2026-12-01)
+
+`provider/live-transport.js` + `provider/live.js`: real wire calls
+behind the interface — OpenAI Responses API (`POST
+https://api.openai.com/v1/responses`, SSE `response.output_text.delta`)
+and Meta Model API (OpenAI-compatible Chat Completions, `POST
+https://api.meta.ai/v1/chat/completions`, SSE to `[DONE]`), both
+verified against the providers' own docs. Keys pass at runtime only
+(`createLiveRuntime(app, { provider, apiKey, model? })`); OpenAI needs
+the concrete model named from the account. The runtime prefers
+provider-reported token counts. Section 9 of `verify.js` adds 15
+checks with a stubbed fetch (offline, no keys, no spend); the suite is
+now **61 passed, 0 failed**, `tsc --strict` clean, `npm pack` 40
+files. Version bumped to 0.3.0 (0.2.0 stays staged for its own
+approval). No live call has been made: no keys exist yet.
+
 ## What ran
 
 - Provider registry: both providers present; Meta models exactly

@@ -164,7 +164,27 @@ function registerProvider(registry, def) {
   return { ...registry, providers: [...registry.providers, defined] };
 }
 
-// The summary shape listProviders() returns: metadata only, no methods.
+// Replace a provider in a registry object by id. Returns a NEW registry;
+// the input registry is never mutated. Throws 'invalid_provider' for a
+// bad definition and 'unknown_provider' when the id is not present.
+// Used to swap a simulated built-in for its live implementation.
+function replaceProvider(registry, def) {
+  if (!isPlainObject(registry) || !Array.isArray(registry.providers)) {
+    const err = new Error('registry must be an object with a providers array');
+    err.code = 'invalid_registry';
+    throw err;
+  }
+  const defined = defineProvider(def);
+  if (!registry.providers.some((p) => p.id === defined.id)) {
+    const err = new Error(`unknown provider: ${defined.id}`);
+    err.code = 'unknown_provider';
+    throw err;
+  }
+  return {
+    ...registry,
+    providers: registry.providers.map((p) => (p.id === defined.id ? defined : p)),
+  };
+}
 function providerSummary(def) {
   return {
     id: def.id,
@@ -201,6 +221,7 @@ module.exports = {
   validateProvider,
   defineProvider,
   registerProvider,
+  replaceProvider,
   providerSummary,
   getProviderFrom,
   chunkText,
