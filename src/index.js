@@ -1,11 +1,22 @@
-'use strict';
 // Spirit Workplay — npm package entry (simulation-first R&D, M2–M7).
-// Thin re-export over the repository files: the provider registry, the
+// Thin re-export over the repository files: the provider registry and its
+// spirit-provider/v1 interface (define/validate/register providers), the
 // SpiritSettings schema and per-app settings, the simulated agent runtime,
 // and the Runflow task-envelope schema. No network calls, no credentials,
 // no live provider access. The runtime answers locally only, labelled
 // as simulated.
+'use strict';
+
 const providerRegistry = require('../provider/provider-registry.json');
+const { builtinRegistry, builtinProviders } = require('../provider/builtins');
+const exampleProvider = require('../provider/example-provider');
+const {
+  INTERFACE_ID,
+  validateProvider,
+  defineProvider,
+  registerProvider,
+  providerSummary,
+} = require('../provider/interface');
 const spiritSettingsSchema = require('../settings/spirit-settings.schema.json');
 const standaloneSettings = require('../settings/standalone.spirit.settings.json');
 const ashshowSettings = require('../settings/ashshow.spirit.settings.json');
@@ -16,18 +27,11 @@ const VERSION = '0.1.0';
 const LAW = providerRegistry.law;
 
 function listProviders() {
-  return providerRegistry.providers.map((p) => ({
-    id: p.id,
-    display_name: p.display_name,
-    api: p.api,
-    base_url: p.base_url,
-    default_model_alias: p.default_model_alias,
-    models: p.models.map((m) => ({ id: m.id, role: m.role })),
-  }));
+  return builtinProviders.map((p) => providerSummary(p));
 }
 
 function getProvider(id) {
-  const p = providerRegistry.providers.find((x) => x.id === id);
+  const p = builtinProviders.find((x) => x.id === id);
   if (!p) {
     const err = new Error(`unknown provider: ${id}`);
     err.code = 'unknown_provider';
@@ -51,15 +55,24 @@ function loadSettings(app) {
   return s;
 }
 
-function createRuntime(app) {
-  return new SpiritRuntime(loadSettings(app));
+// registry is optional: pass a registry built with registerProvider() to
+// run turns through further providers (see provider/example-provider.js).
+function createRuntime(app, registry) {
+  return new SpiritRuntime(loadSettings(app), registry);
 }
 
 module.exports = {
   version: VERSION,
   law: LAW,
-  providerInterface: providerRegistry.interface,
+  providerInterface: INTERFACE_ID,
   providerRegistry,
+  builtinRegistry,
+  builtinProviders,
+  exampleProvider,
+  defineProvider,
+  validateProvider,
+  registerProvider,
+  providerSummary,
   spiritSettingsSchema,
   standaloneSettings,
   ashshowSettings,

@@ -157,6 +157,45 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   }
   check('audit: hash chain intact', chainOk, chainDetail || `entries=${log.entries.length}`);
 
+  // ---- 8. Provider interface (spirit-provider/v1) ----
+  const spirit = require(path.join(ROOT, 'src/index.js'));
+  const iface = require(path.join(ROOT, 'provider/interface.js'));
+  const example = require(path.join(ROOT, 'provider/example-provider.js'));
+  const openaiDef = spirit.getProvider('openai');
+  const metaDef = spirit.getProvider('meta');
+  check('interface: id is spirit-provider/v1', spirit.providerInterface === 'spirit-provider/v1', spirit.providerInterface);
+  check('interface: built-ins validate', iface.validateProvider(openaiDef).valid && iface.validateProvider(metaDef).valid);
+  check('interface: built-ins implement resolveModel + complete', typeof openaiDef.resolveModel === 'function' && typeof openaiDef.complete === 'function' && typeof metaDef.resolveModel === 'function' && typeof metaDef.complete === 'function');
+  check('interface: example provider validates', iface.validateProvider(example).valid, iface.validateProvider(example).errors.join('; '));
+  const badId = { ...example, id: 'Bad ID!' };
+  check('interface: bad id rejected', !iface.validateProvider(badId).valid);
+  const badUrl = { ...example, baseUrl: 'http://example.invalid/v1' };
+  check('interface: non-https baseUrl rejected', !iface.validateProvider(badUrl).valid);
+  const badCap = { ...example, capabilities: ['text', 'telepathy'] };
+  check('interface: unknown capability rejected', !iface.validateProvider(badCap).valid);
+  const noComplete = { ...example };
+  delete noComplete.complete;
+  check('interface: missing complete rejected', !iface.validateProvider(noComplete).valid);
+  let dupCode = null;
+  try { spirit.registerProvider(spirit.builtinRegistry, example); spirit.registerProvider(spirit.registerProvider(spirit.builtinRegistry, example), example); } catch (e) { dupCode = e.code; }
+  check('interface: duplicate registration throws duplicate_provider', dupCode === 'duplicate_provider', dupCode);
+  const extended = spirit.registerProvider(spirit.builtinRegistry, example);
+  check('interface: register returns new registry, built-ins untouched', extended.providers.length === 3 && spirit.builtinRegistry.providers.length === 2, `extended=${extended.providers.length} builtin=${spirit.builtinRegistry.providers.length}`);
+  check('interface: listProviders still lists built-ins only', spirit.listProviders().map((p) => p.id).join(',') === 'openai,meta');
+  let exModel = null;
+  try { example.resolveModel('no-such-model'); } catch (e) { exModel = e.code; }
+  check('interface: example rejects unknown model', exModel === 'unknown_model' && example.resolveModel('echo-1') === 'echo-1', exModel);
+
+  // A registered third provider runs a turn through the runtime.
+  const rtEx = new SpiritRuntime(standalone, extended);
+  const exChunks = [];
+  const exGen = rtEx.runTurn({ provider: 'example', model: 'echo-1', input: 'hello example', signal: null });
+  let exDone;
+  while (!(exDone = await exGen.next()).done) exChunks.push(exDone.value);
+  const exUsage = rtEx.getUsage();
+  check('interface: registered provider turn completes', exDone.value && exDone.value.status === 'done' && exChunks.length > 0 && exDone.value.text.includes('Echo: hello example'), exDone.value && exDone.value.text);
+  check('interface: registered provider usage tracked', exUsage.turns === 1 && exUsage.input_tokens > 0 && exUsage.output_tokens > 0, JSON.stringify(exUsage));
+
   console.log(`\n${passes} passed, ${failures} failed`);
   process.exit(failures ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });

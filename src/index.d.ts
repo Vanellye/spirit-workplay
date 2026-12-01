@@ -6,6 +6,45 @@ export interface ProviderModel {
   role: string;
 }
 
+// A spirit-provider/v1 implementation. See provider/interface.js for the
+// full contract and provider/PROVIDER_INTERFACE.md for how to add one.
+export interface ProviderDefinition {
+  id: string;
+  displayName: string;
+  api: string;
+  baseUrl: string;
+  auth: string;
+  capabilities: string[];
+  defaultModelAlias: string;
+  models: ProviderModel[];
+  modelNote?: string;
+  interface: string;
+  resolveModel(model: string): string;
+  complete(options: {
+    input: string;
+    model: string;
+    settings?: SpiritSettings | null;
+  }): Promise<{ text: string }>;
+  stream?(options: {
+    input: string;
+    model: string;
+    settings?: SpiritSettings | null;
+    signal?: AbortSignal;
+  }): AsyncGenerator<string, { status: string; provider: string; model: string; text: string }, unknown>;
+}
+
+export interface ProviderValidation {
+  valid: boolean;
+  errors: string[];
+}
+
+export interface ProviderRegistry {
+  interface: string;
+  law: string;
+  providers: ProviderDefinition[];
+  [key: string]: any;
+}
+
 export interface ProviderSummary {
   id: string;
   display_name: string;
@@ -67,8 +106,9 @@ export interface RunTurnOptions {
 }
 
 export declare class SpiritRuntime {
-  constructor(settings?: SpiritSettings | null);
+  constructor(settings?: SpiritSettings | null, registry?: ProviderRegistry);
   readonly settings: SpiritSettings | null;
+  readonly registry: ProviderRegistry;
   readonly usage: Usage;
   selectModel(provider: string, model: string): string;
   resolveFromSettings(): { provider: string; model: string };
@@ -89,12 +129,20 @@ export declare const version: string;
 export declare const law: string;
 export declare const providerInterface: string;
 export declare const providerRegistry: any;
+export declare const builtinRegistry: ProviderRegistry;
+export declare const builtinProviders: ProviderDefinition[];
+export declare const exampleProvider: ProviderDefinition;
+
+export declare function defineProvider(def: ProviderDefinition): ProviderDefinition;
+export declare function validateProvider(def: any): ProviderValidation;
+export declare function registerProvider(registry: ProviderRegistry, def: ProviderDefinition): ProviderRegistry;
+export declare function providerSummary(def: ProviderDefinition): ProviderSummary;
 export declare const spiritSettingsSchema: any;
 export declare const standaloneSettings: SpiritSettings;
 export declare const ashshowSettings: SpiritSettings;
 export declare const taskEnvelopeSchema: any;
 
 export declare function listProviders(): ProviderSummary[];
-export declare function getProvider(id: string): any;
+export declare function getProvider(id: string): ProviderDefinition;
 export declare function loadSettings(app: 'standalone' | 'ashshow'): SpiritSettings;
-export declare function createRuntime(app: 'standalone' | 'ashshow'): SpiritRuntime;
+export declare function createRuntime(app: 'standalone' | 'ashshow', registry?: ProviderRegistry): SpiritRuntime;

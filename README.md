@@ -115,6 +115,16 @@ registry, both settings files, the settings schema, and the envelope
 schema. Everything is simulation-first — the runtime never makes a live
 network call and the package contains no credentials.
 
+### Adding a provider
+
+`spirit-provider/v1` is a real interface now, not just a name. A further
+provider is a `defineProvider()` object — metadata plus `resolveModel()`
+and `complete()`, with an optional `stream()` — validated by
+`validateProvider()`, registered with `registerProvider()`, and run
+through `createRuntime(app, registry)`. `provider/example-provider.js`
+is the smallest valid implementation to copy. Full contract:
+`provider/PROVIDER_INTERFACE.md`.
+
 Status: prep only. The package has not been published to npm and no npm
 account or scope was created. Publishing needs the `@vanellye` scope to
 exist on npm and the publish command from the repo root:

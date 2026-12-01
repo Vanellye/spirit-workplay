@@ -1,54 +1,32 @@
 // Spirit Workplay agent runtime — SIMULATION ONLY (M4).
 // No network calls, no credentials, no live provider access.
 // Deterministic simulated responses shaped by the selected settings.
+//
+// The runtime runs against a provider registry of spirit-provider/v1
+// implementations (provider/interface.js). By default it uses the two
+// built-ins (provider/builtins.js: openai + meta). Pass a registry built
+// with registerProvider() as the second constructor argument to run turns
+// through further providers — see provider/example-provider.js.
 'use strict';
 
-const REGISTRY = require('../provider/provider-registry.json');
+const { getProviderFrom } = require('../provider/interface');
+const { builtinRegistry } = require('../provider/builtins');
+const { simulatedReply, usageFor } = require('./simulated-reply');
 
-const META_MODELS = new Set(
-  REGISTRY.providers.find((p) => p.id === 'meta').models.map((m) => m.id)
-);
-
-function usageFor(text) {
-  return Math.ceil(String(text).length / 4);
-}
-
-function simulatedReply({ provider, model, input, settings }) {
-  const voice = (settings && settings.personality && settings.personality.voice) || 'Guide';
-  const wisdom = (settings && settings.personality && settings.personality.wisdom_mode) || 'Inquiry Led';
-  const rituals = (settings && settings.personality && settings.personality.rituals) || [];
-  const ritualLine = rituals.length ? `Ritual: ${rituals[0]}. ` : '';
-  return `[simulated · ${provider}/${model} · voice ${voice} · ${wisdom}] ${ritualLine}Received: ${input}`;
+function chunkText(text) {
+  return String(text).match(/.{1,24}/g) || [];
 }
 
 class SpiritRuntime {
-  constructor(settings) {
+  constructor(settings, registry) {
     this.settings = settings || null;
+    this.registry = registry || builtinRegistry;
     this.usage = { turns: 0, input_tokens: 0, output_tokens: 0 };
   }
 
   selectModel(provider, model) {
-    const p = REGISTRY.providers.find((x) => x.id === provider);
-    if (!p) {
-      const err = new Error(`unknown provider: ${provider}`);
-      err.code = 'unknown_provider';
-      throw err;
-    }
-    if (provider === 'meta') {
-      if (!META_MODELS.has(model)) {
-        const err = new Error(`unknown model: ${model}`);
-        err.code = 'unknown_model';
-        throw err;
-      }
-      return model;
-    }
-    // OpenAI routes by alias until a concrete model is recorded.
-    if (model !== p.default_model_alias) {
-      const err = new Error(`unknown model: ${model}`);
-      err.code = 'unknown_model';
-      throw err;
-    }
-    return model;
+    const def = getProviderFrom(this.registry, provider);
+    return def.resolveModel(model);
   }
 
   resolveFromSettings() {
@@ -60,9 +38,34 @@ class SpiritRuntime {
 
   // Async generator: yields simulated chunks, honours AbortSignal.
   async *runTurn({ provider, model, input, signal }) {
-    const resolved = this.selectModel(provider, model);
-    const reply = simulatedReply({ provider, model: resolved, input, settings: this.settings });
-    const chunks = reply.match(/.{1,24}/g) || [];
+    const def = getProviderFrom(this.registry, provider);
+    const resolved = def.resolveModel(model);
+
+    // Providers that implement stream() drive the turn themselves.
+    if (typeof def.stream === 'function') {
+      let result;
+      try {
+        const gen = def.stream({ input, model: resolved, settings: this.settings, signal });
+        let step;
+        while (!(step = await gen.next()).done) yield step.value;
+        result = step.value;
+      } catch (e) {
+        if (e && e.code === 'cancelled') {
+          this.usage.input_tokens += usageFor(input);
+          this.usage.output_tokens += usageFor(e.partial || '');
+          this.usage.turns += 1;
+        }
+        throw e;
+      }
+      this.usage.input_tokens += usageFor(input);
+      this.usage.output_tokens += usageFor(result.text);
+      this.usage.turns += 1;
+      return { status: 'done', provider, model: resolved, text: result.text, usage: { ...this.usage } };
+    }
+
+    // Providers with complete() only: reply, then chunk locally.
+    const { text: reply } = await def.complete({ input, model: resolved, settings: this.settings });
+    const chunks = chunkText(reply);
     let emitted = '';
     for (const chunk of chunks) {
       if (signal && signal.aborted) {

@@ -5,6 +5,20 @@
 - Command: `node verification/verify.js .` (Node v24.22.1, local run, no network)
 - Result: **32 passed, 0 failed** (exit 0)
 
+## Addendum — provider interface (2026-12-01)
+
+`spirit-provider/v1` became a real contract (`provider/interface.js`):
+`defineProvider()` / `validateProvider()` / `registerProvider()`, with
+the two built-ins reimplemented as `provider/openai.js` and
+`provider/meta.js`, `provider/builtins.js` assembling the default
+registry, and `provider/example-provider.js` as the minimal third
+provider. The runtime now runs turns through registered providers
+(`stream()` when present, otherwise `complete()` chunked locally).
+Section 8 of `verify.js` adds 14 checks; the suite is now **46 passed,
+0 failed**, `npm test` prints `0.1.0 openai,meta`, `tsc --strict` is
+clean, and `npm pack --dry-run` lists 38 files. Version stays 0.1.0
+(already published); this lands on the branch for the next release.
+
 ## What ran
 
 - Provider registry: both providers present; Meta models exactly
