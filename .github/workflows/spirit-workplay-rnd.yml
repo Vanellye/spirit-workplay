@@ -36,5 +36,5 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Swift package
-        run: swift build
+      - name: Build Capacitor plugin for iOS Simulator
+        run: xcodebuild -scheme VanellyeSpiritWorkplay -destination 'generic/platform=iOS Simulator' build
