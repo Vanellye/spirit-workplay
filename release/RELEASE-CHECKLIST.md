@@ -38,13 +38,11 @@ approval from Tucker.** No deploy, no publish from this repo.
 
 ## Still blocked / needs Tucker
 
-- Floot build quota exhausted until **Dec 1, 2026, 11:00 AM Central** —
-  no Floot work until then.
-- ChatGPT tool registration (OpenAPI import, auth, settings) needs
-  Tucker's approval and his ChatGPT-side access. Never attempted in a round.
+- The previously recorded Floot quota hold expired **Dec 1, 2026, 11:00 AM Central**. Current quota availability has not been checked; do not treat the expired hold as proof that capacity is available. Recheck Floot quota before starting a build.
+- ChatGPT tool registration (OpenAPI import, auth, settings) remains a user-authorized step requiring Tucker's ChatGPT-side access. No registration or connection was performed by CI.
 - OpenAI concrete model is unbound: the registry routes by the alias
   `chatgpt-default` until a model is named with evidence.
-- No live provider credentials exist anywhere; nothing here calls a live API.
+- No live provider credentials are stored in this repository; CI remains offline and does not call provider APIs. Live provider calls require a user-supplied runtime credential in the trusted execution environment.
 
 ## Rollback
 
