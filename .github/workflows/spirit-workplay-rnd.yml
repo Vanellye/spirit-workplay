@@ -33,7 +33,7 @@ jobs:
       - name: Verify package contents without publishing
         run: npm pack --dry-run
   swift-package:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Build Capacitor plugin for iOS Simulator
