@@ -1,0 +1,40 @@
+name: Spirit Workplay R&D validation
+on:
+  push:
+    branches: [spirit-workplay-rnd]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'provider/**'
+      - 'settings/**'
+      - 'runtime/**'
+      - 'runflow/**'
+      - 'verification/**'
+      - 'src/**'
+      - 'package.json'
+      - 'Package.swift'
+      - 'ios/**'
+      - 'android/**'
+      - '.github/workflows/spirit-workplay-rnd.yml'
+permissions:
+  contents: read
+jobs:
+  node-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify Runflow, provider, settings and audit contracts
+        run: node verification/verify.js
+      - name: Verify package entry point
+        run: npm test
+      - name: Verify package contents without publishing
+        run: npm pack --dry-run
+  swift-package:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Capacitor plugin for iOS Simulator
+        run: xcodebuild -scheme VanellyeSpiritWorkplay -destination 'generic/platform=iOS Simulator' build
