@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spirit(s) Workplay Runflow — Innovation Core</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#18233b;--line:#293653;--ink:#edf3ff;--muted:#9eacc8;--cyan:#69d7e8;--violet:#b5a2ff;--green:#75d6a4;--amber:#f1c477;--red:#f08c91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1c2b4a 0,transparent 42%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:28px clamp(18px,4vw,56px) 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 7px}
+.sub{color:var(--muted);margin-top:6px}.pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:var(--cyan);font-size:12px;letter-spacing:.04em}
+main{max-width:1300px;margin:auto;padding:24px clamp(14px,3vw,36px) 50px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.panel{background:linear-gradient(150deg,var(--panel),#10182a);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}
+.span-12{grid-column:span 12}.span-8{grid-column:span 8}.span-4{grid-column:span 4}.span-6{grid-column:span 6}
+.track{display:flex;gap:12px;align-items:flex-start}.glyph{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--panel2);font-weight:800;color:var(--cyan);flex:none}
+.track p,.muted{color:var(--muted);margin:4px 0 0}.state{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:3px 8px;color:var(--green);white-space:nowrap}
+.pipeline{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.step{padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:#111a2d;text-align:center;font-size:12px;color:var(--muted)}.step strong{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.btn{background:#263958;color:var(--ink);border:1px solid #3b5278;padding:9px 13px;border-radius:10px;font-weight:650;cursor:pointer}.btn.primary{background:#17445a;border-color:#28718a;color:#dffaff}.btn:disabled{opacity:.4;cursor:not-allowed}
+input,select,textarea{width:100%;background:#0c1425;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:10px;font:inherit}label{display:block;color:var(--muted);font-size:12px;margin:9px 0 5px}
+.task{border:1px solid var(--line);background:#10192c;border-radius:12px;padding:12px;margin-top:9px}.task small{color:var(--muted)}.task-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.log{font:12px/1.55 ui-monospace,monospace;white-space:pre-wrap;color:#c6d4ee;background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:260px;overflow:auto}
+.boundary{border-left:3px solid var(--amber);padding:2px 0 2px 12px;color:var(--muted)}footer{color:var(--muted);font-size:12px;padding-top:18px}
+@media(max-width:800px){.span-8,.span-4,.span-6{grid-column:span 12}.pipeline{grid-template-columns:repeat(2,1fr)}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div><h1>Spirit(s) Workplay Runflow</h1><div class="sub">PAX companion · PET execution · PIEVE work supply · WORK bridge</div></div><span class="pill">INNOVATION CORE · SIMULATION MODE</span></header>
+<main>
+<div class="grid">
+<section class="panel span-12"><div class="row"><h2>Unified work cycle</h2><span class="state">Human-authorized execution</span></div>
+<div class="pipeline">
+<div class="step"><strong>01 · Discover</strong>PIEVE finds work</div><div class="step"><strong>02 · Specify</strong>Scope and dependencies</div><div class="step"><strong>03 · Authorize</strong>Approval checkpoint</div><div class="step"><strong>04 · Implement</strong>PET performs bounded work</div><div class="step"><strong>05 · Verify</strong>Tests and evidence</div><div class="step"><strong>06 · Review</strong>Release candidate</div>
+</div></section>
+<section class="panel span-6"><div class="track"><div class="glyph">PAX</div><div><h3>Companion layer</h3><p>Yaro, Moss, Circuit, agent discovery, profiles, and native interaction surfaces.</p></div></div></section>
+<section class="panel span-6"><div class="track"><div class="glyph">PET</div><div><h3>Repository driver</h3><p>Plans changes, executes scoped tasks, runs checks, and prepares reviewable artifacts.</p></div></div></section>
+<section class="panel span-6"><div class="track"><div class="glyph">PIEVE</div><div><h3>Persistent issue engine</h3><p>Maintains task inventory, detects blockers, resolves dependencies, and queues eligible rounds.</p></div></div></section>
+<section class="panel span-6"><div class="track"><div class="glyph">WORK</div><div><h3>Alpha-to-Gateway bridge</h3><p>Connects companion intent to task envelopes and returns evidence, status, and review receipts.</p></div></div></section>
+<section class="panel span-8"><div class="row"><h2>Work-round queue</h2><button class="btn primary" id="addTask">+ Add work round</button></div><div id="tasks"></div></section>
+<section class="panel span-4"><h2>Task envelope</h2><label for="title">Work-round title</label><input id="title" value="Implement shared task contract"><label for="owner">Lead track</label><select id="owner"><option>PIEVE</option><option>PAX</option><option>PET</option><option>WORK</option></select><label for="risk">Action class</label><select id="risk"><option value="0">Observe / analyze</option><option value="1">Reversible local draft</option><option value="2">Repository mutation</option><option value="3">External / production action</option></select><label for="scope">Scope</label><textarea id="scope" rows="3">Create an isolated, reviewable implementation artifact. Preserve main and production.</textarea><div class="task-actions"><button class="btn primary" id="create">Create task</button><button class="btn" id="reset">Reset demo</button></div></section>
+<section class="panel span-6"><h2>Execution boundary</h2><div class="boundary">PAX and PET may prepare and verify isolated drafts. Repository writes, commits, merges, publishing, external dispatch, payments, and physical actions require their own explicit approval. A test pass is not deployment authorization.</div><p class="muted">This prototype runs a local simulation only. It does not connect to GitHub, Floot, provider APIs, devices, or external accounts.</p></section>
+<section class="panel span-6"><h2>Evidence ledger</h2><div class="log" id="ledger" aria-live="polite"></div></section>
+</div>
+<footer>Prototype build · local-only simulation · no credentials stored · no external actions dispatched</footer>
+</main>
+<script>
+const initial=[
+{id:1,title:"Define shared task envelope",owner:"WORK",risk:0,status:"READY",scope:"Versioned task schema, stable IDs, provenance and dependencies."},
+{id:2,title:"Build PIEVE queue and dependency resolver",owner:"PIEVE",risk:1,status:"READY",scope:"Prioritize eligible tasks and hold unresolved dependencies."},
+{id:3,title:"Build PAX companion profile shell",owner:"PAX",risk:1,status:"READY",scope:"Agent profiles, identity, capabilities and user controls."},
+{id:4,title:"Implement PET bounded runner",owner:"PET",risk:2,status:"DRAFT",scope:"Isolated execution adapter, test report and reviewable patch."}
+];
+let tasks=[...initial],nextId=5,events=[];
+const $=id=>document.getElementById(id);
+function log(message){events.unshift(new Date().toLocaleTimeString()+"  "+message);$("ledger").textContent=events.slice(0,30).join("\n");}
+function render(){const host=$("tasks");host.innerHTML="";tasks.forEach(t=>{const el=document.createElement("div");el.className="task";el.innerHTML=`<div class="row"><strong></strong><span class="state"></span></div><small></small><div class="task-actions"></div>`;el.querySelector("strong").textContent=t.title;el.querySelector(".state").textContent=t.status;el.querySelector("small").textContent=`${t.owner} · Risk tier ${t.risk} · ${t.scope}`;const a=el.querySelector(".task-actions");const buttons=t.status==="DRAFT"?[["Mark ready","ready"]]:t.status==="READY"?[["Authorize local scope","authorize"]]:t.status==="AUTHORIZED"?[["Run simulation","run"]]:t.status==="REVIEW"?[["Accept evidence","complete"],["Return to draft","draft"]]:[];buttons.forEach(([label,action])=>{const b=document.createElement("button");b.className="btn";b.textContent=label;b.onclick=()=>act(t.id,action);a.appendChild(b)});host.appendChild(el)})}
+function act(id,action){const t=tasks.find(x=>x.id===id);if(!t)return;
+if(action==="ready"){t.status="READY";log(`PIEVE: task ${id} scoped and ready for authorization.`)}
+if(action==="authorize"){if(t.risk>=2){log(`PAX: task ${id} held. Risk tier ${t.risk} requires a separate explicit, action-specific approval outside this prototype.`);return}t.status="AUTHORIZED";log(`PAX: local simulation scope authorized for task ${id}.`)}
+if(action==="run"){t.status="REVIEW";log(`PET: simulated task ${id}; no external calls or repository writes. Evidence receipt generated.`)}
+if(action==="complete"){t.status="COMPLETE";log(`WORK: task ${id} reviewed; simulation evidence accepted.`)}
+if(action==="draft"){t.status="DRAFT";log(`Task ${id} returned to draft; prior event retained in ledger.`)}
+render()}
+$("create").onclick=()=>{const title=$("title").value.trim();if(!title)return;const t={id:nextId++,title,owner:$("owner").value,risk:Number($("risk").value),status:"DRAFT",scope:$("scope").value.trim()};tasks.unshift(t);log(`PIEVE: created task ${t.id} (${t.owner}); awaiting scope review.`);render()};
+$("addTask").onclick=()=>{$("title").focus();$("title").value="New innovation work round";$("scope").value="Define the deliverable, dependencies, checks, and recovery path.";};
+$("reset").onclick=()=>{tasks=[...initial];nextId=5;events=[];log("Demo reset. All work rounds are local simulations.");render()};
+log("Innovation core initialized. No background executor active.");render();
+</script>
+</body></html>
