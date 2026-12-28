@@ -1,9 +1,10 @@
 # Agent Runtime — Spirit Workplay (M4)
 
-Status: specification + simulation implementation (`simulated-runtime.js`).
-Simulation-first: the runtime never makes a live provider call. It selects a
-model, streams a simulated response, honours cancellation, maps errors, and
-tracks usage — all locally and deterministically.
+Status: specification + offline simulation implementation
+(`simulated-runtime.js`). This runtime never makes a network call. A separate
+optional live adapter (`provider/live.js`) is not enabled by default and
+requires app-level provider consent, a configured provider connection, and
+a trusted host authorization callback before every request.
 
 ## Model selection
 
@@ -45,8 +46,11 @@ tracks usage — all locally and deterministically.
   deterministic: `ceil(text.length / 4)`.
 - Usage is per runtime instance (per app), never shared across apps.
 
-## What this runtime does NOT do
+## Simulation runtime boundary
 
-- No network calls. No credentials. No writes to any repository, no
-  deployment, no publishing, no payments. A test pass is not deployment
-  authorization.
+- `simulated-runtime.js` makes no network calls and accepts no credentials.
+- The separate live adapter is gated independently; it does not alter the
+  simulation runtime or silently switch providers.
+- No credentials are stored in repository files. CI uses stubbed transports.
+- No repository writes, deployment, publication, payments, or external
+  dispatch are authorized by a passing test.
