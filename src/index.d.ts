@@ -143,7 +143,7 @@ export interface LiveOptions {
   apiKey: string;
   /** OpenAI only: the concrete model bound to the account (the alias is not a wire model). */
   model?: string;
-  /** Called before every live turn; return true only after an explicit, scoped user approval. */
+  /** Called before every live turn; persist an attributable host audit receipt before returning true. */
   authorize: (request: LiveAuthorizationRequest) => boolean;
   /** Optional fetch implementation; defaults to the global fetch. */
   fetchImpl?: typeof fetch;
