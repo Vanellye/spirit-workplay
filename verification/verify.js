@@ -92,7 +92,27 @@ const differing = behavioral.filter((k) => standalone.personality[k] !== ashshow
 check('isolation: >=3 behavioral fields differ', differing.length >= 3, `differing: ${differing.join(',')}`);
 check('isolation: no cross-contamination of app ids', !JSON.stringify(standalone).includes('ashshow') && !JSON.stringify(ashshow).includes('standalone'));
 
-// ---- 5. Task envelope: schema + seeded envelopes from index.html ----
+// ---- 5. Native and APK bundle parity ----
+const mirrorPairs = [
+  ['provider/provider-registry.json', 'android/src/main/assets/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'android/src/main/assets/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'android/src/main/assets/ashshow.spirit.settings.json'],
+  ['provider/provider-registry.json', 'ios/Sources/SpiritWorkplay/Resources/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'ios/Sources/SpiritWorkplay/Resources/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'ios/Sources/SpiritWorkplay/Resources/ashshow.spirit.settings.json'],
+  ['index.html', 'android-app/app/src/main/assets/index.html'],
+  ['provider/provider-registry.json', 'android-app/app/src/main/assets/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'android-app/app/src/main/assets/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'android-app/app/src/main/assets/ashshow.spirit.settings.json'],
+];
+for (const [canonical, bundled] of mirrorPairs) {
+  const same = fs.readFileSync(path.join(ROOT, canonical)).equals(fs.readFileSync(path.join(ROOT, bundled)));
+  check(`mirror: ${bundled} matches ${canonical}`, same);
+}
+const apkManifest = fs.readFileSync(path.join(ROOT, 'android-app/app/src/main/AndroidManifest.xml'), 'utf8');
+check('android APK: no INTERNET permission', !/android\\.permission\\.INTERNET/.test(apkManifest));
+
+// ---- 6. Task envelope: schema + seeded envelopes from index.html ----
 const envelopeSchema = readJson('runflow/task-envelope.schema.json');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const m = html.match(/const initial=\[([\s\S]*?)\];/);
