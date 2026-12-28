@@ -128,7 +128,9 @@ Missing consent throws `provider_consent_required`; a missing host callback
 throws `authorization_required`; a denied callback throws
 `authorization_denied`; an unconfigured app/provider pair throws
 `provider_not_configured`. The callback receives only the app id, provider
-id, and `provider.live-call` scope — never the API key or prompt.
+id, and `provider.live-call` scope — never the API key or prompt. The trusted
+host must append its attributable approval/denial receipt to its protected,
+tamper-evident audit ledger before returning a decision.
 `defineLiveProvider()` without a key throws `missing_credential`;
 OpenAI without a concrete model throws `missing_model`; a provider
 with no transport throws `live_not_supported`. A 401/403 from the
