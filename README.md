@@ -11,8 +11,9 @@ Wisdom without domination.**
 - Main is preserved. All R&D lands on `spirit-workplay-rnd`; nothing merges
   without explicit approval.
 - Simulation-first (Runflow: Discover → Specify → Implement → Verify →
-  Review → Release). No live provider calls, no deploys, no publishing from
-  this repo.
+  Review → Release). Live transport is optional and requires recorded
+  per-app provider consent plus host authorization on every turn. No live
+  provider calls in CI, no deploys, and no publishing from this repo.
 - No credentials anywhere in this repository. Provider credentials are
   server-side only.
 - A test pass is not deployment authorization.
@@ -112,8 +113,10 @@ await SpiritWorkplay.validateEnvelope({ envelope });
 What it exposes: `listProviders`, `getProvider`, `loadSettings`,
 `createRuntime`, `SpiritRuntime`, `simulatedReply`, `usageFor`, the
 registry, both settings files, the settings schema, and the envelope
-schema. Everything is simulation-first — the runtime never makes a live
-network call and the package contains no credentials.
+schema. Simulation is the default. The optional live adapter cannot dispatch
+unless the selected app records provider consent, the provider is configured
+for that app, and a trusted host authorization callback approves each turn.
+The package contains no credentials.
 
 ### Adding a provider
 
@@ -127,25 +130,19 @@ is the smallest valid implementation to copy. Full contract:
 
 ### Live calls
 
-Simulation-first by default. To call a provider for real, swap in a
-live definition with a key passed at runtime only — never in a file.
-`createLiveRuntime(app, { provider: 'meta', apiKey })` for Meta, and
-for OpenAI also pass the concrete `model` bound to your account.
-Live calls bill per token; the runtime reports the provider's own
-token counts. Full wire shapes and rules:
-`provider/PROVIDER_INTERFACE.md` (Live calls) and
-`provider/live-transport.js`.
+Simulation-first by default. Live calls require all of the following:
+the app's own `permissions.provider_consent` is true, the selected provider
+is configured in that app's settings, and a trusted host callback approves
+the exact app/provider/scope for every turn. The callback must represent a
+real user approval; an unconditional allow callback is not acceptable.
+Credentials are supplied server-side at runtime only. See
+`provider/PROVIDER_INTERFACE.md` for the guarded API contract.
 
-Status: 0.1.0 is live on npm (published 2026-12-01). 0.2.0 adds the
-`spirit-provider/v1` interface (define/validate/register providers) and
-is live on npm (verified 2026-12-01). 0.3.0 adds live provider calls
-(`createLiveRuntime`, keys at runtime only) and is staged on npm
-awaiting approval. Publish from the repo
-root:
-
-```
-npm publish --access public
-```
+Release status: package version and registry publication must be
+rechecked against current release evidence before any claim or action.
+This repository's CI performs validation and packaging dry-runs only.
+Publication, deployment, and production signing remain separately authorized
+human actions; a passing test or staged package is not release approval.
 
 The native wrappers' bundled JSON copies are build-time copies of the
 repo-root files; regenerate them whenever `provider/provider-registry.json`
