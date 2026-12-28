@@ -261,9 +261,10 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   try { await live.callMetaChat({ baseUrl: 'https://api.meta.ai/v1', apiKey: 'bad-key', model: 'muse-spark-1.3', input: 'hi', fetchImpl: authFetch }); } catch (e) { authCode = e.code; }
   check('live: 401 maps to provider_auth', authCode === 'provider_auth', authCode);
   const badFetch = stubFetch(() => new Response('bad model', { status: 400 }));
-  let badCode = null; let badStatus = null;
-  try { await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'nope', input: 'hi', fetchImpl: badFetch }); } catch (e) { badCode = e.code; badStatus = e.status; }
+  let badCode = null; let badStatus = null; let badMessage = '';
+  try { await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'nope', input: 'hi', fetchImpl: badFetch }); } catch (e) { badCode = e.code; badStatus = e.status; badMessage = e.message; }
   check('live: 400 maps to provider_error with status', badCode === 'provider_error' && badStatus === 400, `${badCode}/${badStatus}`);
+  check('live: provider error body is not copied into error messages', !badMessage.includes('bad model'), badMessage);
 
   let noKey = null;
   try { defineLiveProvider(metaDef, { apiKey: '' }); } catch (e) { noKey = e.code; }
