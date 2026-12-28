@@ -257,7 +257,10 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
 
   // Live runtime end-to-end (meta, stubbed fetch): provider-reported usage.
   const liveMetaFetch = stubFetch(() => new Response(metaSSE, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
-  const rtLive = spirit.createLiveRuntime('standalone', { provider: 'meta', apiKey: FAKE_META_KEY, fetchImpl: liveMetaFetch });
+  const liveSettings = JSON.parse(JSON.stringify(standalone));
+  liveSettings.permissions.provider_consent = true;
+  const allowLive = () => true;
+  const rtLive = spirit.createLiveRuntime('standalone', { provider: 'meta', apiKey: FAKE_META_KEY, settings: liveSettings, authorize: allowLive, fetchImpl: liveMetaFetch });
   const liveChunks = [];
   const liveGen = rtLive.runTurn({ provider: 'meta', model: 'muse-spark-1.3', input: 'hi', signal: null });
   let liveDone;
@@ -265,7 +268,7 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   const liveUsage = rtLive.getUsage();
   check('live: runtime turn over the wire completes', liveDone.value && liveDone.value.status === 'done' && liveDone.value.text === 'meta live' && liveChunks.join('') === 'meta live', liveDone.value && liveDone.value.text);
   check('live: runtime uses provider-reported usage, not the estimate', liveUsage.turns === 1 && liveUsage.input_tokens === 6 && liveUsage.output_tokens === 4, JSON.stringify(liveUsage));
-  const rtLiveOA = spirit.createLiveRuntime('standalone', { provider: 'openai', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', fetchImpl: stubFetch(() => new Response(openaiDone, { status: 200 })) });
+  const rtLiveOA = spirit.createLiveRuntime('standalone', { provider: 'openai', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', settings: liveSettings, authorize: allowLive, fetchImpl: stubFetch(() => new Response(openaiDone, { status: 200 })) });
   check('live: openai alias resolves to the concrete wire model', rtLiveOA.selectModel('openai', 'chatgpt-default') === 'gpt-test');
   let liveUnknown = null;
   try { rtLiveOA.selectModel('openai', 'something-else'); } catch (e) { liveUnknown = e.code; }
