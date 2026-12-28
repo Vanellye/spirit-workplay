@@ -1,8 +1,9 @@
 # Meta Adapter — Muse (Meta Model API)
 
-Status: specification only, simulation-first. No live calls are made from this
-repository. The adapter describes the wire shape the runtime will use when a
-server-side credential is present.
+Status: simulation-first adapter with an optional live transport. The default
+runtime is offline. Live requests are blocked unless this app records provider
+consent, the Meta connection is configured for the app, and a trusted host
+authorization callback approves each turn. CI uses stubbed transports only.
 
 ## Provider
 
@@ -35,9 +36,9 @@ on its own.
 }
 ```
 
-The runtime sends `input` and the named model. It never sends credentials
-from this repository — the bearer credential is attached server-side, outside
-this codebase.
+The live transport sends `input` and the explicitly selected model
+only after the authorization gate. The bearer credential is supplied at
+runtime by the trusted server-side host; it is never stored in this repository.
 
 ## Response shape (simulation)
 
@@ -52,8 +53,8 @@ this codebase.
 
 - Unknown provider or unknown model id → error receipt, no fallback to the
   other provider and no silent model substitution.
-- Provider unavailable → error receipt, local simulation labelled as
-  simulated.
+- Provider unavailable or authorization denied → error receipt; no
+  automatic provider substitution or unapproved dispatch.
 
 ## Credentials
 
