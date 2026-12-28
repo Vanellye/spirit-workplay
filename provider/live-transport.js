@@ -37,27 +37,20 @@ function requireFetch(fetchImpl) {
 }
 
 function requireKey(apiKey) {
-  if (typeof apiKey !== 'string' || apiKey.length === 0) {
+  if (typeof apiKey !== 'string' || apiKey.trim().length === 0) {
     const err = new Error('a provider API key is required; pass it at runtime, never in a file');
     err.code = 'missing_credential';
     throw err;
   }
 }
 
-function providerError(status, detail) {
-  const err = new Error(`provider request failed (HTTP ${status})${detail ? `: ${detail}` : ''}`);
+function providerError(status) {
+  // Do not copy provider response bodies into errors: they may echo private
+  // prompts, account data, or other sensitive material into host logs.
+  const err = new Error(`provider request failed (HTTP ${status})`);
   err.code = status === 401 || status === 403 ? 'provider_auth' : 'provider_error';
   err.status = status;
   return err;
-}
-
-async function readErrorDetail(response) {
-  try {
-    const t = await response.text();
-    return t ? t.slice(0, 300) : '';
-  } catch (_) {
-    return '';
-  }
 }
 
 function asCancelled(partial) {
@@ -84,7 +77,7 @@ async function postJson({ url, apiKey, body, signal, fetchImpl }) {
     if ((e && e.name === 'AbortError') || (signal && signal.aborted)) throw asCancelled('');
     throw e;
   }
-  if (!res.ok) throw providerError(res.status, await readErrorDetail(res));
+  if (!res.ok) throw providerError(res.status);
   return res;
 }
 
@@ -194,7 +187,7 @@ async function *streamOpenAIResponses({ baseUrl, apiKey, model, input, instructi
       } else if (ev.type === 'response.completed' && ev.response) {
         usage = responsesUsage(ev.response);
       } else if (ev.type === 'error') {
-        const err = new Error(`provider stream error: ${ev.message || ev.code || 'unknown'}`);
+        const err = new Error('provider stream error');
         err.code = 'provider_error';
         throw err;
       }
