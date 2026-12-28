@@ -1,7 +1,7 @@
 name: Spirit Workplay Android APK
 on:
   push:
-    branches: [android-workplay-mirror]
+    branches: [android-workplay-mirror, feature/spirit-workplay-hardening-20261228]
     paths:
       - 'android-app/**'
       - '.github/workflows/spirit-workplay-android.yml'
