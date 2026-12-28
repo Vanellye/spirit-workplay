@@ -1,7 +1,7 @@
 name: Spirit Workplay R&D validation
 on:
   push:
-    branches: [spirit-workplay-rnd]
+    branches: [spirit-workplay-rnd, feature/spirit-workplay-hardening-20261228]
   pull_request:
     branches: [main]
     paths:
@@ -10,6 +10,7 @@ on:
       - 'runtime/**'
       - 'runflow/**'
       - 'verification/**'
+      - 'verification/live-authorization.js'
       - 'src/**'
       - 'package.json'
       - 'Package.swift'
