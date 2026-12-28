@@ -39,7 +39,17 @@ check('registry: meta base url', meta.base_url === 'https://api.meta.ai/v1');
 check('registry: switching user-controlled', registry.switching === 'user-controlled');
 check('registry: credentials server-side only', /server-side only/.test(registry.credentials));
 
-// ---- 2. No credentials anywhere ----
+// ---- 2. Public package boundary ----
+const packageMetadata = readJson('package.json');
+const exportedPaths = Object.keys(packageMetadata.exports || {});
+check('package: explicit public export map exists', exportedPaths.includes('.') && exportedPaths.includes('./src/capacitor'));
+check('package: low-level live transport is not a public export', !exportedPaths.includes('./provider/live-transport'));
+let privateTransportBlocked = false;
+try { require.resolve('@vanellye/spirit-workplay/provider/live-transport'); }
+catch (e) { privateTransportBlocked = e && e.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED'; }
+check('package: direct live transport subpath is blocked', privateTransportBlocked);
+
+// ---- 3. No credentials anywhere ----
 const textFiles = [];
 (function collect(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
