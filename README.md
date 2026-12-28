@@ -134,8 +134,11 @@ Simulation-first by default. Live calls require all of the following:
 the app's own `permissions.provider_consent` is true, the selected provider
 is configured in that app's settings, and a trusted host callback approves
 the exact app/provider/scope for every turn. The callback must represent a
-real user approval; an unconditional allow callback is not acceptable.
-Credentials are supplied server-side at runtime only. See
+real user approval and persist an attributable approval/denial receipt to the
+host's protected audit ledger before returning; an unconditional allow
+callback is not acceptable. The package export map blocks direct access to
+the low-level transport module. Credentials are supplied server-side at
+runtime only. See
 `provider/PROVIDER_INTERFACE.md` for the guarded API contract.
 
 Release status: package version and registry publication must be
