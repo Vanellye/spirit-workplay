@@ -65,10 +65,13 @@ registered by default.
   No provider is ever silently substituted. If the selected provider is
   unavailable, the runtime returns an error receipt — it never falls back
   to another provider on its own.
-- **Simulation-first.** All provider calls in this repository are
-  simulated. Adapters describe the wire shape; the runtime never makes a
-  live network call. Live calls happen server-side, outside this codebase,
-  behind a credential the repository never sees.
+- **Simulation-first.** The default runtime and CI are offline simulations.
+  The optional live adapter is a separate, explicit path. It requires
+  `permissions.provider_consent === true`, a configured provider connection,
+  and a host authorization callback that returns true for every turn.
+  Without all three, no request is dispatched.
+- **No silent provider substitution.** The requested provider and model are
+  preserved; an unavailable or unauthorized provider returns an error.
 - **No credentials in the repository.** The verification suite fails the
   build if any repo file contains a secret value or a credential-named key.
 - **Alias routing.** When no concrete model can be asserted with evidence,
@@ -76,24 +79,31 @@ registered by default.
 
 ## Live calls
 
-The package ships simulation-first: the built-ins answer locally and
-never touch the network. A live definition swaps in when a key is
-supplied at runtime:
+The package defaults to local simulation. A live definition can be
+constructed only when the app settings record provider consent and a
+trusted host authorization callback is supplied. The callback is invoked
+before every live turn; do not replace it with an unconditional `() => true`:
 
 ```js
 const spirit = require('@vanellye/spirit-workplay');
 
 // Meta: the model id goes straight to the wire.
+const settings = await trustedSettingsStore.load('standalone');
 const runtime = spirit.createLiveRuntime('standalone', {
   provider: 'meta',
-  apiKey: process.env.MODEL_API_KEY, // Meta Model API key, server-side only
+  apiKey: process.env.MODEL_API_KEY, // server-side only
+  settings, // must belong to standalone and record provider_consent: true
+  authorize: (request) => trustedHost.authorize(request), // explicit per-turn approval
 });
 
 // OpenAI: name the concrete model bound to your account.
+const ashSettings = await trustedSettingsStore.load('ashshow');
 const runtime2 = spirit.createLiveRuntime('ashshow', {
   provider: 'openai',
   apiKey: process.env.OPENAI_API_KEY,
-  model: 'gpt-...', // your account's model — the alias is not a wire model
+  model: 'gpt-...', // concrete account model; never invent this value
+  settings: ashSettings,
+  authorize: (request) => trustedHost.authorize(request),
 });
 
 for await (const chunk of runtime.runTurn({ provider: 'meta', model: 'muse-spark-1.3', input: 'hello' })) {
@@ -114,6 +124,13 @@ visible in `getUsage()`.
 
 Rules: keys are passed at runtime only — never in a file, never stored,
 never logged. Live calls bill per token on the provider account.
+Missing consent throws `provider_consent_required`; a missing host callback
+throws `authorization_required`; a denied callback throws
+`authorization_denied`; an unconfigured app/provider pair throws
+`provider_not_configured`. The callback receives only the app id, provider
+id, and `provider.live-call` scope — never the API key or prompt. The trusted
+host must append its attributable approval/denial receipt to its protected,
+tamper-evident audit ledger before returning a decision.
 `defineLiveProvider()` without a key throws `missing_credential`;
 OpenAI without a concrete model throws `missing_model`; a provider
 with no transport throws `live_not_supported`. A 401/403 from the

@@ -39,7 +39,17 @@ check('registry: meta base url', meta.base_url === 'https://api.meta.ai/v1');
 check('registry: switching user-controlled', registry.switching === 'user-controlled');
 check('registry: credentials server-side only', /server-side only/.test(registry.credentials));
 
-// ---- 2. No credentials anywhere ----
+// ---- 2. Public package boundary ----
+const packageMetadata = readJson('package.json');
+const exportedPaths = Object.keys(packageMetadata.exports || {});
+check('package: explicit public export map exists', exportedPaths.includes('.') && exportedPaths.includes('./src/capacitor'));
+check('package: low-level live transport is not a public export', !exportedPaths.includes('./provider/live-transport'));
+let privateTransportBlocked = false;
+try { require.resolve('@vanellye/spirit-workplay/provider/live-transport'); }
+catch (e) { privateTransportBlocked = e && e.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED'; }
+check('package: direct live transport subpath is blocked', privateTransportBlocked);
+
+// ---- 3. No credentials anywhere ----
 const textFiles = [];
 (function collect(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -92,7 +102,27 @@ const differing = behavioral.filter((k) => standalone.personality[k] !== ashshow
 check('isolation: >=3 behavioral fields differ', differing.length >= 3, `differing: ${differing.join(',')}`);
 check('isolation: no cross-contamination of app ids', !JSON.stringify(standalone).includes('ashshow') && !JSON.stringify(ashshow).includes('standalone'));
 
-// ---- 5. Task envelope: schema + seeded envelopes from index.html ----
+// ---- 5. Native and APK bundle parity ----
+const mirrorPairs = [
+  ['provider/provider-registry.json', 'android/src/main/assets/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'android/src/main/assets/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'android/src/main/assets/ashshow.spirit.settings.json'],
+  ['provider/provider-registry.json', 'ios/Sources/SpiritWorkplay/Resources/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'ios/Sources/SpiritWorkplay/Resources/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'ios/Sources/SpiritWorkplay/Resources/ashshow.spirit.settings.json'],
+  ['index.html', 'android-app/app/src/main/assets/index.html'],
+  ['provider/provider-registry.json', 'android-app/app/src/main/assets/provider-registry.json'],
+  ['settings/standalone.spirit.settings.json', 'android-app/app/src/main/assets/standalone.spirit.settings.json'],
+  ['settings/ashshow.spirit.settings.json', 'android-app/app/src/main/assets/ashshow.spirit.settings.json'],
+];
+for (const [canonical, bundled] of mirrorPairs) {
+  const same = fs.readFileSync(path.join(ROOT, canonical)).equals(fs.readFileSync(path.join(ROOT, bundled)));
+  check(`mirror: ${bundled} matches ${canonical}`, same);
+}
+const apkManifest = fs.readFileSync(path.join(ROOT, 'android-app/app/src/main/AndroidManifest.xml'), 'utf8');
+check('android APK: no INTERNET permission', !/android\\.permission\\.INTERNET/.test(apkManifest));
+
+// ---- 6. Task envelope: schema + seeded envelopes from index.html ----
 const envelopeSchema = readJson('runflow/task-envelope.schema.json');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const m = html.match(/const initial=\[([\s\S]*?)\];/);
@@ -241,9 +271,10 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   try { await live.callMetaChat({ baseUrl: 'https://api.meta.ai/v1', apiKey: 'bad-key', model: 'muse-spark-1.3', input: 'hi', fetchImpl: authFetch }); } catch (e) { authCode = e.code; }
   check('live: 401 maps to provider_auth', authCode === 'provider_auth', authCode);
   const badFetch = stubFetch(() => new Response('bad model', { status: 400 }));
-  let badCode = null; let badStatus = null;
-  try { await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'nope', input: 'hi', fetchImpl: badFetch }); } catch (e) { badCode = e.code; badStatus = e.status; }
+  let badCode = null; let badStatus = null; let badMessage = '';
+  try { await live.callOpenAIResponses({ baseUrl: 'https://api.openai.com/v1/responses', apiKey: FAKE_OPENAI_KEY, model: 'nope', input: 'hi', fetchImpl: badFetch }); } catch (e) { badCode = e.code; badStatus = e.status; badMessage = e.message; }
   check('live: 400 maps to provider_error with status', badCode === 'provider_error' && badStatus === 400, `${badCode}/${badStatus}`);
+  check('live: provider error body is not copied into error messages', !badMessage.includes('bad model'), badMessage);
 
   let noKey = null;
   try { defineLiveProvider(metaDef, { apiKey: '' }); } catch (e) { noKey = e.code; }
@@ -257,7 +288,10 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
 
   // Live runtime end-to-end (meta, stubbed fetch): provider-reported usage.
   const liveMetaFetch = stubFetch(() => new Response(metaSSE, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
-  const rtLive = spirit.createLiveRuntime('standalone', { provider: 'meta', apiKey: FAKE_META_KEY, fetchImpl: liveMetaFetch });
+  const liveSettings = JSON.parse(JSON.stringify(standalone));
+  liveSettings.permissions.provider_consent = true;
+  const allowLive = () => true;
+  const rtLive = spirit.createLiveRuntime('standalone', { provider: 'meta', apiKey: FAKE_META_KEY, settings: liveSettings, authorize: allowLive, fetchImpl: liveMetaFetch });
   const liveChunks = [];
   const liveGen = rtLive.runTurn({ provider: 'meta', model: 'muse-spark-1.3', input: 'hi', signal: null });
   let liveDone;
@@ -265,7 +299,7 @@ const { SpiritRuntime } = require(path.join(ROOT, 'runtime/simulated-runtime.js'
   const liveUsage = rtLive.getUsage();
   check('live: runtime turn over the wire completes', liveDone.value && liveDone.value.status === 'done' && liveDone.value.text === 'meta live' && liveChunks.join('') === 'meta live', liveDone.value && liveDone.value.text);
   check('live: runtime uses provider-reported usage, not the estimate', liveUsage.turns === 1 && liveUsage.input_tokens === 6 && liveUsage.output_tokens === 4, JSON.stringify(liveUsage));
-  const rtLiveOA = spirit.createLiveRuntime('standalone', { provider: 'openai', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', fetchImpl: stubFetch(() => new Response(openaiDone, { status: 200 })) });
+  const rtLiveOA = spirit.createLiveRuntime('standalone', { provider: 'openai', apiKey: FAKE_OPENAI_KEY, model: 'gpt-test', settings: liveSettings, authorize: allowLive, fetchImpl: stubFetch(() => new Response(openaiDone, { status: 200 })) });
   check('live: openai alias resolves to the concrete wire model', rtLiveOA.selectModel('openai', 'chatgpt-default') === 'gpt-test');
   let liveUnknown = null;
   try { rtLiveOA.selectModel('openai', 'something-else'); } catch (e) { liveUnknown = e.code; }

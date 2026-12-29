@@ -113,3 +113,43 @@ PASS  audit: hash chain intact
 - M3 `157776d115124425f3c9409dfa0b6657599c9e82`
 - M4 `da55a50c606d3c93d857500c3b42b0175a1de6f6`
 - M5 `d028f8f19bbda9ebf1469c416cea7532817c1761`
+
+
+## Addendum — consent hardening and native mirror integration (2026-12-28)
+
+Branch: `feature/spirit-workplay-hardening-20261228`, based on
+`spirit-workplay-rnd`. Main and the original R&D branch remain unchanged.
+
+- Live provider execution now requires the selected app's
+  `permissions.provider_consent === true`, a configured provider connection,
+  and a host authorization callback for every turn. Denial occurs before
+  transport dispatch. The callback must persist an attributable receipt in
+  the host's protected audit ledger before approval.
+- Provider error response bodies are no longer copied into thrown errors,
+  preventing echoed prompts or account data from entering host logs.
+- The package export map exposes only the root API and documented Capacitor
+  entry; direct package access to the low-level live transport is blocked.
+- Verification now checks byte equality between canonical registry/settings
+  and Android/iOS native resources plus the standalone APK mirror. It also
+  checks that the APK manifest has no INTERNET permission.
+- Android setup now installs `platform-tools` explicitly instead of the
+  obsolete SDK `tools` package.
+
+### Independent CI evidence
+
+- Node contracts: workflow run
+  [52369993696](https://github.com/Vanellye/spirit-workplay/actions/runs/52369993696),
+  job `node-contracts` — **success**. This ran the full verification suite,
+  `npm test` (including stubbed live-authorization regression tests), and
+  `npm pack --dry-run`.
+- Android debug APK: workflow run
+  [52369913418](https://github.com/Vanellye/spirit-workplay/actions/runs/52369913418),
+  job `build-debug-apk` — **success**. The APK artifact was uploaded by CI.
+- Swift package job in run 52369993696 remains queued; do not claim a new
+  Swift build result until that job completes. No Swift source was changed
+  in this hardening stream.
+
+All provider transport tests use stubbed fetch. No live provider request,
+credential use, npm publication, deployment, production signing, or merge
+was performed. Floot preview parity remains unverified; the Android APK is
+an offline mirror of the checked-in Innovation Core source.

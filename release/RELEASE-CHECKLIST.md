@@ -49,3 +49,26 @@ approval from Tucker.** No deploy, no publish from this repo.
 - Merging is the only irreversible step in this sequence, and it is gated
   above. If the PR is not wanted, close it; the branch and its commits
   remain available.
+
+
+## Hardening stream — 2026-12-28
+
+- [x] Isolated hardening branch created from `spirit-workplay-rnd`; original
+  main, R&D, Android mirror, and Floot runbook branches preserved.
+- [x] Live provider consent and per-turn host authorization gates added.
+- [x] Provider error-body redaction added.
+- [x] Package subpath exports restricted to supported public entry points.
+- [x] Canonical JSON/HTML parity checks added for Android and iOS bundles.
+- [x] Standalone offline Android mirror integrated into the hardening branch.
+- [x] Node contracts and Android debug APK CI jobs passed (evidence in
+  `verification/REPORT.md`).
+- [ ] Latest Swift package CI job completes.
+- [ ] Reconcile the offline APK with the current Floot preview; exact hosted
+  preview parity has not been established.
+- [ ] Human review and explicit approval before merging this branch into
+  `spirit-workplay-rnd`.
+- [ ] Separate approval before any merge to `main`, publication, deployment,
+  production signing, or provider activation.
+
+No merge, publish, deploy, production signing, or live provider call is
+authorized by this checklist or by passing CI.

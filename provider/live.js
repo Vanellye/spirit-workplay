@@ -1,27 +1,6 @@
 // Live provider definitions — real wire calls behind spirit-provider/v1.
-//
-// `defineLiveProvider(base, { apiKey, model, fetchImpl })` takes a
-// built-in definition (openai or meta) and returns a NEW definition with
-// the same metadata and id, but with live complete() / stream() methods
-// that call the provider over the wire (provider/live-transport.js).
-// The simulated definition is untouched; the live one swaps in with
-// replaceProvider().
-//
-// Keys are passed in at call time only — never in a file, never stored,
-// never logged. Live calls bill per token on the provider account.
-//
-// OpenAI needs a concrete model: the registry routes by the alias
-// 'chatgpt-default' and the concrete model is bound server-side from the
-// connected OpenAI account, so the caller names it here (from their own
-// account — never invented). The alias still resolves, but the wire
-// always sends the concrete name. Without `model`, defineLiveProvider
-// throws 'missing_model'.
-// Meta sends the model id directly (muse-spark-1.3, muse-wonder-1.0,
-// muse-ember-1.0), so no extra option is needed.
-//
-// Other providers: a live definition needs a transport in
-// live-transport.js. Until one exists, defineLiveProvider throws
-// 'live_not_supported' for them.
+// Live calls require both recorded app consent and a per-turn host authorization.
+// Keys are supplied at runtime only; they are never stored or logged.
 'use strict';
 
 const { defineProvider } = require('./interface');
@@ -33,15 +12,39 @@ const {
   streamMetaChat,
 } = require('./live-transport');
 
-function unknownModel(model) {
-  const err = new Error(`unknown model: ${model}`);
-  err.code = 'unknown_model';
+function codedError(code, message) {
+  const err = new Error(message);
+  err.code = code;
   return err;
 }
 
-// The Spirit settings, rendered as standing instructions for a live call:
-// the same voice / wisdom mode / ritual shaping the simulated replies
-// carry, as a developer message (Meta) or instructions (OpenAI).
+function unknownModel(model) {
+  return codedError('unknown_model', `unknown model: ${model}`);
+}
+
+function requireLiveAuthorization(settings, provider, authorize) {
+  if (!settings || !settings.permissions || settings.permissions.provider_consent !== true) {
+    throw codedError('provider_consent_required', 'live provider calls are disabled: this application has not granted provider consent');
+  }
+  if (!Array.isArray(settings.provider_connections)
+      || !settings.provider_connections.some((connection) => connection.provider === provider && connection.configured === true)) {
+    throw codedError('provider_not_configured', `provider '${provider}' is not configured for this application`);
+  }
+  if (typeof authorize !== 'function') {
+    throw codedError('authorization_required', 'a host authorization callback is required for every live provider turn');
+  }
+  const granted = authorize({
+    application_id: settings.application_id,
+    provider,
+    scope: 'provider.live-call',
+  });
+  if (granted !== true) {
+    throw codedError('authorization_denied', 'the host did not authorize this live provider turn');
+  }
+}
+
+// Render only the current app's Spirit personality as standing instructions.
+// App settings are passed to the provider only after the authorization gate.
 function spiritInstructions(settings) {
   if (!settings || !settings.personality) return null;
   const name = (settings.identity && settings.identity.name) || 'Spirit';
@@ -55,19 +58,15 @@ function spiritInstructions(settings) {
 }
 
 function defineLiveProvider(base, options) {
-  const { apiKey, model, fetchImpl } = options || {};
+  const { apiKey, model, fetchImpl, authorize } = options || {};
   requireKey(apiKey);
   if (!base || typeof base.id !== 'string') {
-    const err = new Error('defineLiveProvider needs a provider definition');
-    err.code = 'invalid_provider';
-    throw err;
+    throw codedError('invalid_provider', 'defineLiveProvider needs a provider definition');
   }
 
   if (base.id === 'openai') {
     if (typeof model !== 'string' || model.length === 0) {
-      const err = new Error('live OpenAI needs a concrete model: name the model bound to your OpenAI account; the alias chatgpt-default is not a wire model');
-      err.code = 'missing_model';
-      throw err;
+      throw codedError('missing_model', 'live OpenAI needs a concrete model; chatgpt-default is an alias, not a wire model');
     }
     const wireModel = model;
     return defineProvider({
@@ -77,6 +76,7 @@ function defineLiveProvider(base, options) {
         return wireModel;
       },
       async complete({ input, model: resolved, settings }) {
+        requireLiveAuthorization(settings, 'openai', authorize);
         const { text, usage } = await callOpenAIResponses({
           baseUrl: base.baseUrl, apiKey, model: resolved,
           input, instructions: spiritInstructions(settings), fetchImpl,
@@ -84,6 +84,7 @@ function defineLiveProvider(base, options) {
         return { text, usage };
       },
       async *stream({ input, model: resolved, settings, signal }) {
+        requireLiveAuthorization(settings, 'openai', authorize);
         const gen = streamOpenAIResponses({
           baseUrl: base.baseUrl, apiKey, model: resolved,
           input, instructions: spiritInstructions(settings), signal, fetchImpl,
@@ -103,6 +104,7 @@ function defineLiveProvider(base, options) {
         return m;
       },
       async complete({ input, model: resolved, settings }) {
+        requireLiveAuthorization(settings, 'meta', authorize);
         const { text, usage } = await callMetaChat({
           baseUrl: base.baseUrl, apiKey, model: resolved,
           input, instructions: spiritInstructions(settings), fetchImpl,
@@ -110,6 +112,7 @@ function defineLiveProvider(base, options) {
         return { text, usage };
       },
       async *stream({ input, model: resolved, settings, signal }) {
+        requireLiveAuthorization(settings, 'meta', authorize);
         const gen = streamMetaChat({
           baseUrl: base.baseUrl, apiKey, model: resolved,
           input, instructions: spiritInstructions(settings), signal, fetchImpl,
@@ -121,9 +124,7 @@ function defineLiveProvider(base, options) {
     });
   }
 
-  const err = new Error(`live calls are not supported for provider '${base.id}' yet: it needs a transport in provider/live-transport.js`);
-  err.code = 'live_not_supported';
-  throw err;
+  throw codedError('live_not_supported', `live calls are not supported for provider '${base.id}'`);
 }
 
-module.exports = { defineLiveProvider, spiritInstructions };
+module.exports = { defineLiveProvider, spiritInstructions, requireLiveAuthorization };
