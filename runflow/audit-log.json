@@ -1,0 +1,57 @@
+{
+  "append_only": true,
+  "entries": [
+    {
+      "action": "genesis",
+      "actor": "vivo",
+      "hash": "974958ad08cfb28dddd575e19d22e27ba85f9609cc72a533f3417be843f07122",
+      "id": "AUDIT-0000",
+      "note": "Spirit Workplay R&D audit log opened on branch spirit-workplay-rnd. Append-only; each entry links to the previous by SHA-256.",
+      "prev_hash": "GENESIS",
+      "task": null,
+      "timestamp": "2026-11-30T19:45:00-06:00"
+    },
+    {
+      "id": "AUDIT-0001",
+      "action": "milestone-verified",
+      "actor": "vivo",
+      "task": "M2",
+      "timestamp": "2026-11-30T19:55:00-06:00",
+      "note": "M2 provider registry pushed and read back on spirit-workplay-rnd. Commit 233c907c854b2338957fa31b3ef51b8b38a50d2b.",
+      "prev_hash": "974958ad08cfb28dddd575e19d22e27ba85f9609cc72a533f3417be843f07122",
+      "hash": "e928a639dfed3c8d3a73623354d5ba19a852339f216f8f1ba4d9be7aa3b24a7d"
+    },
+    {
+      "id": "AUDIT-0002",
+      "action": "milestone-verified",
+      "actor": "vivo",
+      "task": "M3",
+      "timestamp": "2026-11-30T19:56:00-06:00",
+      "note": "M3 SpiritSettings schema + standalone/ashshow settings pushed. Commit 157776d115124425f3c9409dfa0b6657599c9e82.",
+      "prev_hash": "e928a639dfed3c8d3a73623354d5ba19a852339f216f8f1ba4d9be7aa3b24a7d",
+      "hash": "68ce1192169ca4e8697a9266e8e6de0b7a7d53f37f75212ce85e552f31a0fff7"
+    },
+    {
+      "id": "AUDIT-0003",
+      "action": "milestone-verified",
+      "actor": "vivo",
+      "task": "M4",
+      "timestamp": "2026-11-30T19:57:00-06:00",
+      "note": "M4 agent runtime spec + simulation implementation pushed. Commit da55a50c606d3c93d857500c3b42b0175a1de6f6.",
+      "prev_hash": "68ce1192169ca4e8697a9266e8e6de0b7a7d53f37f75212ce85e552f31a0fff7",
+      "hash": "b03fbf8d18918b3c2278e9156555f5b672f9564ed7141377427512d5a396eb26"
+    },
+    {
+      "id": "AUDIT-0004",
+      "action": "milestone-verified",
+      "actor": "vivo",
+      "task": "M5",
+      "timestamp": "2026-11-30T19:58:00-06:00",
+      "note": "M5 Runflow integration + task-envelope schema + audit log pushed. Commit d028f8f19bbda9ebf1469c416cea7532817c1761.",
+      "prev_hash": "b03fbf8d18918b3c2278e9156555f5b672f9564ed7141377427512d5a396eb26",
+      "hash": "22add3adf45485830d3f15c6ec367e5fd2098c88f534b88067737d0623fd6095"
+    }
+  ],
+  "log": "spirit-audit-log",
+  "version": "1.0.0"
+}
